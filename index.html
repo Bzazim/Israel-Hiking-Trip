@@ -93,13 +93,23 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .crosshair::before { left: 12px; top: 0; width: 2px; height: 26px; }
 .crosshair::after { top: 12px; left: 0; height: 2px; width: 26px; }
 
+/* Map-centre coordinates: the grid name switches the grid, the numbers copy themselves */
 .coord {
   position: absolute; right: calc(10px + env(safe-area-inset-right, 0px)); bottom: 28px; z-index: 900;
-  display: inline-flex; align-items: baseline; gap: 6px; border: 0; cursor: pointer;
-  background: var(--panel); color: var(--ink); border-radius: 999px; padding: 6px 12px;
+  display: inline-flex; align-items: stretch; max-width: calc(100% - 20px);
+  background: var(--panel); color: var(--ink); border-radius: 999px;
   box-shadow: 0 1px 6px rgba(0, 0, 0, .25); font-size: 14px; font-weight: 500;
 }
-.coord-k { font-size: 12px; color: var(--muted); font-weight: 400; }
+.coord button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.coord .coord-fmt { /* the right-hand end of the pill (RTL) */
+  display: inline-flex; align-items: center; gap: 4px; flex: none; padding: 6px 12px 6px 8px;
+  font-size: 12px; font-weight: 600; color: var(--olive); border-radius: 0 999px 999px 0;
+  border-left: 1px solid var(--line); white-space: nowrap;
+}
+.coord .coord-v { padding: 6px 12px 6px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 999px 0 0 999px; }
+.coord-v i { font-style: normal; font-size: 10.5px; font-weight: 600; color: var(--muted); margin-inline-end: 2px; }
+.coord button:hover { background: var(--chip-bg); }
+#g-coord { cursor: pointer; }
 
 /* Top right: coordinate search and compass */
 .tr-stack {
@@ -144,6 +154,53 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .cmp-lock { position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; display: none; place-items: center; background: var(--ink); color: var(--panel); }
 .compass.locked .cmp-lock { display: grid; }
 .pin-ic { background: none; border: 0; }
+/* Round buttons under the compass: 3D view and street view */
+.side-btn {
+  width: 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 0 5px;
+  border: 0; border-radius: 16px; background: var(--panel); color: var(--ink); box-shadow: 0 1px 6px rgba(0, 0, 0, .25); cursor: pointer;
+}
+.side-btn b { font-size: 15px; font-weight: 600; line-height: 1.15; }
+.side-btn svg { width: 20px; height: 20px; }
+.side-btn span { font-size: 10.5px; line-height: 1.15; color: var(--muted); }
+.side-btn[aria-pressed="true"] { background: var(--olive); color: var(--on-olive); }
+.side-btn[aria-pressed="true"] span { color: var(--on-olive); }
+.side-btn[aria-busy="true"] { opacity: .6; cursor: progress; }
+
+/* ---------- 3D view (MapLibre), laid over the Leaflet map, which keeps working underneath ---------- */
+#map3d { position: absolute; inset: 0; z-index: 400; background: var(--map-bg); font-family: inherit; }
+.is3d #map { visibility: hidden; }
+#map3d.drawing .maplibregl-canvas-container.maplibregl-interactive { cursor: crosshair; }
+#map3d .maplibregl-ctrl-top-left, #map3d .maplibregl-ctrl-top-right { top: env(safe-area-inset-top, 0px); }
+#map3d .maplibregl-ctrl-top-left { left: env(safe-area-inset-left, 0px); }
+#map3d .maplibregl-ctrl-top-right { right: env(safe-area-inset-right, 0px); }
+#map3d .maplibregl-ctrl-top-right .maplibregl-ctrl-attrib { margin: 0; }
+#map3d .maplibregl-ctrl-attrib {
+  font-size: 10px; line-height: 1.35; direction: ltr; max-width: calc(100vw - 70px); padding: 0 5px;
+  border-radius: 0 0 0 8px; background: rgba(255, 255, 255, .8); color: #333;
+}
+#map3d .maplibregl-ctrl-attrib a { color: #0078A8; }
+#map3d .maplibregl-ctrl-group button { width: 34px; height: 34px; }
+#map3d .ctl3d button { display: grid; place-items: center; font: 600 12.5px "Rubik", "Arial Hebrew", sans-serif; color: #1F2A24; }
+#map3d .ctl3d button.on { color: var(--blaze-blue); }
+#map3d .ctl3d button.follow { background: var(--blaze-blue); color: #fff; }
+.ml-mk > div { position: relative; }
+/* ---------- Street view (Mapillary): a panel over the top of the map; the map below shows where the photo is ---------- */
+.sv { position: absolute; left: 0; right: 0; top: 0; height: 58%; z-index: 1003; display: flex; flex-direction: column; background: #0E1210; box-shadow: 0 4px 18px rgba(0, 0, 0, .35); }
+.sv.full { height: 100%; }
+.sv-bar { display: flex; align-items: center; gap: 6px; padding: calc(6px + env(safe-area-inset-top, 0px)) 8px 6px; background: var(--panel); color: var(--ink); }
+.sv-bar h2 { flex: 1; min-width: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sv-bar .btn { flex: none; padding: 7px 12px; font-size: 14px; }
+.sv-view { position: relative; flex: 1; min-height: 0; }
+.sv-msg { position: absolute; inset: 0; overflow-y: auto; padding: 14px 16px; background: var(--panel); color: var(--ink); font-size: 14.5px; line-height: 1.5; }
+.sv-msg p { margin: 0 0 10px; }
+.sv-msg .actions { margin-top: 8px; }
+.sv-msg input { width: 100%; box-sizing: border-box; font-size: 15px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--chip-bg); color: var(--ink); direction: ltr; }
+.sv-msg ol { margin: 0 0 10px; padding-inline-start: 20px; }
+.sv-info { padding: 5px 10px; font-size: 12.5px; line-height: 1.4; background: var(--panel); color: var(--muted); border-top: 1px solid var(--line); }
+.sv-info a { color: inherit; }
+.sv-cam { background: none; border: 0; }
+.sv-cam div { width: 100%; height: 100%; }
+.maplibregl-popup-content { direction: rtl; font-family: inherit; color: #1F2A24; padding: 10px 14px; border-radius: 12px; box-shadow: 0 3px 14px rgba(0, 0, 0, .35); }
 
 /* Map labels and markers */
 .map-label { background: none; border: 0; }
@@ -225,6 +282,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .tl-spring span { color: #1F5FA8; }
 #map.paper { background: #F2EEE4; }
 .hillshade-tiles { filter: sepia(.35) saturate(1.2); }
+/* Tiles that may show an enlarged part of a lower zoom's picture (see FallbackTileLayer) */
+.leaflet-container .fb-tile { overflow: hidden; mix-blend-mode: plus-lighter; }
+.leaflet-container .fb-tile img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none !important; max-height: none !important; user-select: none; -webkit-user-drag: none; }
 .blaze { width: 12px; height: 18px; border-radius: 2px; flex: none; background: linear-gradient(#fff 0 33%, var(--c) 33% 67%, #fff 67% 100%); box-shadow: 0 0 0 1px rgba(0, 0, 0, .2); }
 .field { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 14px; color: var(--muted); }
 .field select { flex: 0 1 auto; min-width: 0; font-size: 14px; color: var(--ink); background: var(--chip-bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; }
@@ -392,7 +452,17 @@ a.btn { display: block; text-align: center; text-decoration: none; }
 <body>
 <div class="map-wrap">
   <div id="map" dir="ltr"></div>
+  <div id="map3d" dir="ltr" hidden></div>
   <div class="crosshair" aria-hidden="true"></div>
+  <section class="sv" id="sv" hidden aria-labelledby="sv-title">
+    <div class="sv-bar">
+      <button type="button" class="btn primary" id="sv-back">חזרה למפה</button>
+      <h2 id="sv-title">תצוגת רחוב</h2>
+      <button type="button" class="btn" id="sv-full" aria-pressed="false">מסך מלא</button>
+    </div>
+    <div class="sv-view" id="sv-view"></div>
+    <div class="sv-info" id="sv-info" hidden></div>
+  </section>
   <div class="banner" id="banner" role="alert" hidden><strong>המפה לא נטענת</strong><p id="banner-text"></p></div>
   <div class="tr-stack">
     <div class="search-wrap">
@@ -423,10 +493,20 @@ a.btn { display: block; text-align: center; text-decoration: none; }
       <span class="cmp-dir" id="cmp-dir">צפון</span>
       <span class="cmp-lock" aria-hidden="true"><svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1h1Zm2 0h6V7a3 3 0 0 0-6 0v3Z"/></svg></span>
     </button>
+    <button type="button" class="side-btn" id="btn-3d" aria-pressed="false" title="תצוגת תלת־ממד של פני השטח: הרים, עמקים ורכסים">
+      <b id="btn-3d-k">3D</b><span id="btn-3d-t">תלת־ממד</span>
+    </button>
+    <button type="button" class="side-btn" id="btn-sv" aria-pressed="false" title="תצוגת רחוב: תמונות מגובה העיניים, ליד נקודה שתבחר במפה">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.5" r="2.2"/><path d="M12 7.5v6.5M8.5 10.5l3.5-2 3.5 2M10 21l2-7 2 7"/></svg><span>רחוב</span>
+    </button>
   </div>
-  <button type="button" class="coord" id="coord" title="הקש כדי להחליף בין UTM, רשת ישראל וקווי רוחב ואורך">
-    <span class="coord-k" id="coord-k">UTM</span><span class="num" dir="ltr" id="coord-v">—</span>
-  </button>
+  <div class="coord" id="coord" role="group" aria-label="נקודת הציון של מרכז המפה">
+    <button type="button" class="coord-fmt" id="coord-fmt" title="החלפת סוג הנ.צ.: רשת ישראל, UTM או WGS84">
+      <span id="coord-k">רשת ישראל</span>
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>
+    </button>
+    <button type="button" class="coord-v num" id="coord-v" dir="ltr" title="הקש כדי להעתיק את הנ.צ.">—</button>
+  </div>
 </div>
 
 <div class="sheet" id="sheet">
@@ -714,17 +794,14 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 </script>
 
 <!-- What's new: edit the text here and raise data-version, and everyone sees it again, also those who ticked "don't show". -->
-<dialog class="news" id="news" data-version="9" aria-labelledby="news-title">
+<dialog class="news" id="news" data-version="10" aria-labelledby="news-title">
   <h2 id="news-title">מה חדש?</h2>
   <ol>
-    <li>תצפיות: רק מקומות שאפשר להגיע אליהם. ירדו תצפיות בבסיסים ובמוצבים, ופסגות שאין אליהן שביל מסומן. תצפית בשטח אש נשארת רק אם שביל מסומן או כביש מגיעים אליה, ומסומנת ⚠️ כי נכנסים רק כשהשטח פתוח</li>
-    <li>תמונות בדף של כל תצפית, כדי לראות איך הנוף נראה. בחיפוש "קרוב אליי" המרחקים מדויקים יותר, נמדדים לנקודה הקרובה בשביל וממוינים מהקרוב לרחוק</li>
-    <li>תצפיות: בלשונית מסלולים אפשר לחפש תצפיות לפי שקיעה או זריחה, סוג נוף ואיך מגיעים, ולראות לאן ועד כמה רחוק רואים מכל אחת. התצפיות מסומנות גם על המפה ובדף של כל מסלול</li>
-    <li>לשונית מסלולים: בוחרים אורך, זמן, קושי, אזור ועונה, ומקבלים המלצות על שבילים מסומנים עם טיפוס, זמן הליכה ומים בדרך</li>
-    <li>בניית ציר הליכה</li>
-    <li>מדידת מרחק</li>
-    <li>בדיקת אזימוטים</li>
-    <li>השבילים, דרכי העפר ושמות היישובים מובנים במפה ומופיעים מיד, בלי לחכות לטעינה</li>
+    <li>תלת־ממד: הכפתור 3D מציג את פני השטח באמת, עם הרים, עמקים ורכסים. אפשר להטות ולסובב, והשבילים, הציר, המדידות והמיקום שלך מופיעים גם שם</li>
+    <li>תצוגת רחוב: הכפתור "רחוב" ואז הקשה על המפה מציגים תמונות מגובה העיניים ליד הנקודה, ומסמנים במפה איפה כל תמונה צולמה</li>
+    <li>הנ.צ. בפינת המפה מוצג ברשת ישראל, מדויק יותר (עד עכשיו היה סטייה של כ־10 מ׳). הקשה על המספרים מעתיקה אותם, והקשה על שם הרשת מחליפה ל־UTM או WGS84</li>
+    <li>בהתקרבות מרבית המפה כבר לא נעלמת והופכת לאפורה, גם במפה האווירית</li>
+    <li>חיפוש מקום מציג שוב רשימה של כל התוצאות שנמצאו</li>
   </ol>
   <div class="news-foot">
     <label><input type="checkbox" id="news-hide">לא להציג שוב עד העדכון הבא</label>
@@ -790,9 +867,9 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   };
   const settings = Object.assign({
     map: null, hiking: true, mtb: false, places: true, roads: true, tracks: true, views: true,
-    decl: 5, coordFmt: 'utm', tab: 'map', open: true, view: null
+    decl: 5, coordFmt: 'itm', tab: 'map', open: true, view: null
   }, store.get('ihk-settings', {}));
-  if (!settings.utm) { settings.coordFmt = 'utm'; settings.utm = true; } // UTM became the default grid
+  if (!settings.itm) { settings.coordFmt = 'itm'; settings.itm = true; } // the Israel grid is now the default, once for everyone
   if (!['hiking', 'topo', 'aerial'].includes(settings.map)) settings.map = settings.base === 'aerial' ? 'aerial' : 'hiking';
   ['base', 'blend', 'topoSrc'].forEach((k) => delete settings[k]);
   const saveSettings = () => store.set('ihk-settings', settings);
@@ -815,13 +892,24 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       + (61 - 58 * T + T * T + 600 * C - 330 * ep2) * A ** 6 / 720));
     return { e: P.fe + x, n: P.fn + y };
   }
-  // Israeli Transverse Mercator (EPSG:2039). WGS84 -> Israel 1993 datum shift (3 parameters, ~1-2 m), then TM.
+  // Israeli Transverse Mercator (EPSG:2039): WGS84 -> Israel 1993 datum shift, then TM on GRS80.
+  // The shift is EPSG:9676 "Israel 1993 to WGS 84 (2)", 7 parameters from the Survey of Israel, accurate to
+  // ~0.5 m; EPSG says to use it rather than the older 3-parameter shift (EPSG:1073: -48, 55, 52), which this
+  // app used before and which put every ITM value ~10 m off. Checked against PROJ 9 at 16 points from the
+  // Hermon to Eilat: agrees to within 1 cm.
   const ITM = { e2: 0.00669438002290, k0: 1.0000067, phi0: 31.7343936111111 * D2R, lam0: 35.2045169444444 * D2R, fe: 219529.584, fn: 626907.390 };
   const WGS_E2 = 0.00669437999014;
+  // EPSG:9676, Israel 1993 -> WGS 84, coordinate frame rotation: translations (m), rotations (arc-seconds), scale (ppm).
+  const IL93 = { tx: 23.772, ty: 17.49, tz: 17.859, rx: 0.3132, ry: 1.85274, rz: -1.67299, ds: -5.4262 };
   function toItm(lat, lon) {
     const e2W = WGS_E2, a = 6378137, e2 = ITM.e2;
     let phi = lat * D2R, lam = lon * D2R, s = Math.sin(phi), N = a / Math.sqrt(1 - e2W * s * s);
-    const X = N * Math.cos(phi) * Math.cos(lam) + 48, Y = N * Math.cos(phi) * Math.sin(lam) - 55, Z = N * (1 - e2W) * s - 52;
+    const Xw = N * Math.cos(phi) * Math.cos(lam), Yw = N * Math.cos(phi) * Math.sin(lam), Zw = N * (1 - e2W) * s;
+    // The transformation runs Israel 1993 -> WGS 84 as  W = T + (1 + ds) R I,  with R = [[1, rz, -ry], [-rz, 1, rx], [ry, -rx, 1]];
+    // here it is undone:  I = R^T (W - T) / (1 + ds), as PROJ does.
+    const as = D2R / 3600, rx = IL93.rx * as, ry = IL93.ry * as, rz = IL93.rz * as, k = 1 + IL93.ds * 1e-6;
+    const u = (Xw - IL93.tx) / k, v = (Yw - IL93.ty) / k, w = (Zw - IL93.tz) / k;
+    const X = u - rz * v + ry * w, Y = rz * u + v - rx * w, Z = -ry * u + rx * v + w;
     lam = Math.atan2(Y, X);
     const p = Math.hypot(X, Y);
     phi = Math.atan2(Z, p * (1 - e2));
@@ -874,7 +962,9 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     const s = Math.max(0, Math.floor(ms / 1000));
     return Math.floor(s / 3600) + ':' + pad(Math.floor(s / 60) % 60, 2) + ':' + pad(s % 60, 2);
   }
-  const COORD_NAME = { utm: 'UTM', itm: 'רשת ישראל', wgs: 'WGS84' };
+  const COORD_NAME = { itm: 'רשת ישראל', utm: 'UTM', wgs: 'WGS84' };
+  const COORD_NEXT = { itm: 'utm', utm: 'wgs', wgs: 'itm' };
+  // Plain text, as typed into the search box (and copied): easting first in both grids, latitude first in degrees.
   function fmtCoord(lat, lng, kind) {
     if (kind === 'wgs') return lat.toFixed(5) + ', ' + lng.toFixed(5);
     if (kind === 'utm') {
@@ -883,6 +973,30 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     }
     const p = toItm(lat, lng);
     return Math.round(p.e) + '/' + Math.round(p.n);
+  }
+  // The same with each number named (E easting, N northing; N latitude, E longitude), for the map readout.
+  function coordHtml(lat, lng, kind) {
+    const ax = (k, v) => '<i>' + k + '</i>' + v;
+    if (kind === 'wgs') return ax('N', lat.toFixed(5) + '°') + ' ' + ax('E', lng.toFixed(5) + '°');
+    if (kind === 'utm') {
+      const u = toUtm(lat, lng);
+      return u.zone + u.band + ' ' + ax('E', Math.round(u.e)) + ' ' + ax('N', Math.round(u.n));
+    }
+    const p = toItm(lat, lng);
+    return ax('E', Math.round(p.e)) + ' ' + ax('N', Math.round(p.n));
+  }
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* older browsers, or no permission */ }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.append(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+    return ok;
   }
   function pathLen(list) {
     let d = 0;
@@ -904,6 +1018,8 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     rotate: ROT_LIB, rotateControl: false, touchRotate: ROT_LIB, shiftKeyRotate: ROT_LIB, bearing: 0
   });
   const canRotate = ROT_LIB && !!map._rotate && L.Browser.any3d;
+  let v3 = null, in3d = false; // the 3D view (MapLibre map) while it is open; see "3D terrain view" below
+  let svPick = false;          // street view is open: a tap on the map chooses its place; see "Street view" below
   // Keep the map over Israel. Leaflet's own maxBounds limit breaks on a rotated map: after a pinch, the next
   // drag could throw the view tens of kilometres away, again and again. So the centre is brought back
   // inside the area after each move instead.
@@ -982,6 +1098,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
             const g = c.getContext('2d', { willReadFrequently: true });
             g.drawImage(img, 0, 0, size, size);
             const d = g.getImageData(0, 0, size, size).data;
+            c.width = c.height = 0; // give back the canvas memory now: phones cap the total, and Safari frees it late
             const e = new Float32Array(size * size);
             for (let i = 0; i < e.length; i++) e[i] = d[i * 4] * 256 + d[i * 4 + 1] + d[i * 4 + 2] / 256 - 32768;
             resolve(e);
@@ -1176,34 +1293,123 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       tile.width = tile.height = 256 * ratio;
       const dz = Math.max(0, coords.z - DEM_MAX), f = 1 << dz; // finer zooms are interpolated from the zoom-13 grid
       demGrid(coords.z - dz, Math.floor(coords.x / f), Math.floor(coords.y / f)).then((grid) => {
-        if (grid) drawContours(tile, grid, coords, f, ratio);
-        done(null, tile);
-      });
+        // A canvas the browser could not give memory to has no context: leave that tile empty rather than stuck.
+        if (grid && tile.width && tile.getContext('2d')) drawContours(tile, grid, coords, f, ratio);
+      }).catch(() => {}).then(() => done(null, tile));
       return tile;
+    }
+  });
+
+  // ---------- Tiles that never leave a hole when zooming in ----------
+  // Esri answers a tile it has no data for with a grey "Map data not yet available" picture (HTTP 200, so it looks
+  // like a good tile), and it has aerial photos at zoom 19 only in some cities: zoomed all the way in, the aerial map
+  // turned grey almost everywhere. Here such a tile, or one that fails to load, is replaced by the same ground from
+  // the nearest lower zoom that has it (up to 3 levels down), enlarged. Each tile stays one 256 px element showing
+  // part of the bigger picture, so a fallback costs no more memory than an ordinary tile.
+  const PROBE_PTS = [[3, 3], [128, 3], [252, 3], [3, 128], [252, 128], [3, 252], [128, 252], [252, 252], [64, 64], [192, 192], [64, 192], [192, 64], [128, 40], [128, 220]];
+  let probeCtx = null;
+  // Esri's placeholder is flat grey 204,204,204 with a line of white text in the middle: 14 spread-out pixels all
+  // that grey. Checked on 96 real tiles all over Israel at zooms 15-19: no real photo or map tile looks like that.
+  function isPlaceholder(img) {
+    try {
+      if (!probeCtx) {
+        const c = document.createElement('canvas');
+        c.width = PROBE_PTS.length; c.height = 1;
+        probeCtx = c.getContext('2d', { willReadFrequently: true });
+      }
+      if (!probeCtx || img.naturalWidth !== 256) return false;
+      PROBE_PTS.forEach(([x, y], i) => probeCtx.drawImage(img, x, y, 1, 1, i, 0, 1, 1));
+      const d = probeCtx.getImageData(0, 0, PROBE_PTS.length, 1).data;
+      for (let i = 0; i < d.length; i += 4) {
+        if (Math.abs(d[i] - 204) > 3 || Math.abs(d[i + 1] - 204) > 3 || Math.abs(d[i + 2] - 204) > 3 || d[i + 3] < 250) return false;
+      }
+      return true;
+    } catch (e) { return false; } // pixels not readable (no CORS): trust the tile
+  }
+  const FallbackTileLayer = L.TileLayer.extend({
+    options: { fallbackLevels: 3, checkPlaceholder: true },
+    createTile(coords, done) {
+      const tile = document.createElement('div'), img = document.createElement('img');
+      tile.className = 'fb-tile';
+      tile.complete = false; // Leaflet drops tiles that are not complete when the zoom changes
+      img.alt = '';
+      img.setAttribute('role', 'presentation');
+      tile.append(img);
+      this._tryLevel(tile, img, coords, 0, this.options.checkPlaceholder && !this._noCors, done);
+      return tile;
+    },
+    _tryLevel(tile, img, c, up, cors, done) {
+      const ax = c.x >> up, ay = c.y >> up;
+      const finish = (err) => { tile.complete = true; done(err, tile); };
+      const lower = () => {
+        if (up < this.options.fallbackLevels && c.z - up > 1) this._tryLevel(tile, img, c, up + 1, cors, done);
+        else finish(new Error('no tile here'));
+      };
+      img.onload = () => {
+        if (tile._dead) return;
+        if (cors && isPlaceholder(img)) { lower(); return; }
+        // The whole picture, or the right quarter / sixteenth / ... of the bigger one, enlarged to fill the tile.
+        const k = 1 << up;
+        img.style.width = img.style.height = 100 * k + '%';
+        img.style.left = -100 * (c.x - ax * k) + '%';
+        img.style.top = -100 * (c.y - ay * k) + '%';
+        finish(null);
+      };
+      img.onerror = () => {
+        if (tile._dead) return;
+        if (cors) { // maybe the server stopped allowing its pixels to be read: show its tiles unchecked
+          this._tryLevel(tile, img, c, up, false, (err, t) => { if (!err) this._noCors = true; done(err, t); });
+          return;
+        }
+        lower();
+      };
+      if (cors) img.crossOrigin = 'anonymous'; else img.removeAttribute('crossorigin');
+      img.src = L.Util.template(this._url, L.extend({ z: c.z - up, x: ax, y: ay, s: this._getSubdomain(c) }, this.options));
+    },
+    _stopTile(tile) {
+      tile._dead = true;
+      const img = tile.firstChild;
+      if (img && !tile.complete) { img.onload = img.onerror = null; img.src = L.Util.emptyImageUrl; }
+    },
+    _abortLoading() {
+      for (const k in this._tiles) {
+        const t = this._tiles[k];
+        if (t.coords.z !== this._tileZoom && !t.el.complete) this._stopTile(t.el);
+      }
+      return L.TileLayer.prototype._abortLoading.call(this);
+    },
+    _removeTile(key) {
+      if (this._tiles[key]) this._stopTile(this._tiles[key].el);
+      return L.TileLayer.prototype._removeTile.call(this, key);
     }
   });
 
   // ---------- Map layers ----------
   const OSM = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
   const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+  // maxNativeZoom: the deepest zoom each server draws. Past it the map enlarges that zoom's tiles (and Esri's
+  // gaps fall back further, above). OpenTopoMap stops at 17, Esri's hillshade at 16; Esri's photos reach 19 only in
+  // some cities (elsewhere 18), and its roads 18.
   const layers = {
     // Hiking map: topographic base without baked-in trail colours, so the trail buttons fully control them.
     otm: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
       subdomains: 'abc', bounds: LIMITS, maxNativeZoom: 17, maxZoom: 19,
       attribution: OSM + ', SRTM, <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)'
     }),
-    esriTopo: L.tileLayer(ESRI + 'World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
-      bounds: LIMITS, maxNativeZoom: 18, maxZoom: 19, attribution: 'Map &copy; Esri'
+    // (Esri's topographic map loses its relief shading past zoom 16 in open country and turns white, tile by tile,
+    // so as a stand-in for the hiking map it stops at 16 and is enlarged from there.)
+    esriTopo: new FallbackTileLayer(ESRI + 'World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+      bounds: LIMITS, maxNativeZoom: 16, maxZoom: 19, attribution: 'Map &copy; Esri'
     }),
-    aerial: L.tileLayer(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    aerial: new FallbackTileLayer(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', {
       bounds: LIMITS, maxNativeZoom: 19, maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics'
     }),
     // Topographic map: shaded relief + contour lines; names, roads and dirt roads are separate switchable layers.
-    hillshade: L.tileLayer(ESRI + 'Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}', {
+    hillshade: new FallbackTileLayer(ESRI + 'Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}', {
       bounds: LIMITS, maxNativeZoom: 16, maxZoom: 19, opacity: .6, className: 'hillshade-tiles', attribution: 'Hillshade &copy; Esri'
     }),
     // Roads come as ready-made transparent tiles, so they show at once, with nothing to load first.
-    roadTiles: L.tileLayer(ESRI + 'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
+    roadTiles: new FallbackTileLayer(ESRI + 'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
       pane: 'roadTiles', bounds: LIMITS, maxNativeZoom: 18, maxZoom: 19, attribution: 'Roads &copy; Esri'
     }),
     contours: new ContourLayer({
@@ -1236,19 +1442,23 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     });
   }
   ['otm', 'esriTopo', 'aerial', 'hillshade'].forEach(watchTiles);
+  // Contour tiles are canvases (256-512 px square each). Free each one's memory as soon as it leaves the map, rather
+  // than when the browser gets round to it: zooming in and out quickly made many of them at once.
+  layers.contours.on('tileunload', (e) => { if (e.tile && e.tile.getContext) e.tile.width = e.tile.height = 0; });
   setTimeout(() => { if (!anyTile) showBanner(); }, 12000);
   window.addEventListener('online', () => { if (!anyTile) { failed.clear(); hideBanner(); applyLayers(); } });
 
   const setLayer = (layer, on) => { if (on) { if (!map.hasLayer(layer)) layer.addTo(map); } else if (map.hasLayer(layer)) map.removeLayer(layer); };
   function applyLayers() {
-    const m = settings.map;
-    setLayer(layers.otm, m === 'hiking' && !failed.has('otm'));
-    setLayer(layers.esriTopo, m === 'hiking' && failed.has('otm'));
-    setLayer(layers.aerial, m === 'aerial');
-    setLayer(layers.hillshade, m === 'topo');
-    setLayer(layers.contours, m === 'topo');
-    setLayer(layers.roadTiles, m === 'topo' && settings.roads);
+    const m = settings.map, flat = !in3d; // in 3D the 3D view draws the map, so Leaflet downloads no tiles
+    setLayer(layers.otm, flat && m === 'hiking' && !failed.has('otm'));
+    setLayer(layers.esriTopo, flat && m === 'hiking' && failed.has('otm'));
+    setLayer(layers.aerial, flat && m === 'aerial');
+    setLayer(layers.hillshade, flat && m === 'topo');
+    setLayer(layers.contours, flat && m === 'topo');
+    setLayer(layers.roadTiles, flat && m === 'topo' && settings.roads);
     $('map').classList.toggle('paper', m === 'topo');
+    if (in3d) base3d();
 
     document.querySelectorAll('[data-map]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.map === m)));
     document.querySelectorAll('[data-overlay]').forEach((b) => b.setAttribute('aria-pressed', String(!!settings[b.dataset.overlay])));
@@ -1308,7 +1518,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   }
 
   function trailPopup(ll, name, kind, int, mark, relId) {
-    if (DRAW_TABS.includes(tab)) return; // in drawing tools a tap adds a point instead
+    if (DRAW_TABS.includes(tab) || svPick) return; // in drawing tools (and street view) a tap adds a point instead
     const box = document.createElement('div');
     const title = document.createElement('div');
     title.className = 'pop-title';
@@ -1543,39 +1753,54 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   let coordRaf = 0;
   function updateCoord() {
     coordRaf = 0;
-    const c = map.getCenter();
-    $('coord-k').textContent = COORD_NAME[settings.coordFmt] || 'UTM';
-    $('coord-v').textContent = fmtCoord(c.lat, c.lng, settings.coordFmt);
+    const c = viewCenter(), kind = COORD_NAME[settings.coordFmt] ? settings.coordFmt : 'itm';
+    $('coord-k').textContent = COORD_NAME[kind];
+    $('coord-v').innerHTML = coordHtml(c.lat, c.lng, kind);
+    $('coord-v').setAttribute('aria-label', COORD_NAME[kind] + ' ' + fmtCoord(c.lat, c.lng, kind) + '. הקש כדי להעתיק');
   }
   map.on('move', () => { if (!coordRaf) coordRaf = requestAnimationFrame(updateCoord); });
+  // The point under the crosshair: the centre of the 3D view while it is open (on the ground, also when tilted).
+  function viewCenter() {
+    if (in3d && v3) { const c = v3.getCenter(); return L.latLng(c.lat, c.lng); }
+    return map.getCenter();
+  }
   function saveView() {
     const c = map.getCenter();
     settings.view = [Number(c.lat.toFixed(5)), Number(c.lng.toFixed(5)), map.getZoom(), Math.round(getRot() * 10) / 10];
     saveSettings();
   }
   map.on('moveend', saveView);
-  $('coord').addEventListener('click', () => {
-    settings.coordFmt = { utm: 'itm', itm: 'wgs', wgs: 'utm' }[settings.coordFmt] || 'utm';
+  $('coord-fmt').addEventListener('click', () => {
+    settings.coordFmt = COORD_NEXT[settings.coordFmt] || 'itm';
     saveSettings();
     updateCoord();
     renderGps();
   });
+  async function copyCoord(lat, lng) {
+    const kind = COORD_NAME[settings.coordFmt] ? settings.coordFmt : 'itm', text = fmtCoord(lat, lng, kind);
+    toast(await copyText(text) ? 'הועתק (' + COORD_NAME[kind] + '): ' + text : 'לא הצלחתי להעתיק. הנ.צ.: ' + text);
+  }
+  $('coord-v').addEventListener('click', () => { const c = viewCenter(); copyCoord(c.lat, c.lng); });
+  $('g-coord').addEventListener('click', () => { if (fix) copyCoord(fix.lat, fix.lng); });
 
   // ---------- Map rotation and compass ----------
   // getRot() is how far north is turned clockwise on screen; the view faces the opposite way.
-  const getRot = () => canRotate ? norm(map.getBearing()) : 0;
+  // In the 3D view the 3D map is turned instead (its bearing is the way the view faces).
+  const getRot = () => in3d && v3 ? norm(-v3.getBearing()) : canRotate ? norm(map.getBearing()) : 0;
   const viewHeading = () => norm(-getRot());
-  const rotLocked = () => settings.map === 'topo'; // the topographic map always stays north-up
+  const canTurn = () => canRotate || in3d;
+  const rotLocked = () => settings.map === 'topo' && !in3d; // the topographic map always stays north-up (but turns in 3D)
   const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const DIRS = ['צפון', 'צפון־מזרח', 'מזרח', 'דרום־מזרח', 'דרום', 'דרום־מערב', 'מערב', 'צפון־מערב'];
   let rotAnim = 0, rotSaveTimer = 0;
   function setRot(deg) {
-    if (canRotate) map.setBearing(norm(deg));
+    if (in3d && v3) v3.setBearing(norm(-deg)); // Leaflet is turned to match when the 3D view stops moving
+    else if (canRotate) map.setBearing(norm(deg));
   }
   function rotateTo(deg) {
     cancelAnimationFrame(rotAnim);
     rotAnim = 0;
-    if (!canRotate) return;
+    if (!canTurn()) return;
     const from = getRot(), delta = ((deg - from) % 360 + 540) % 360 - 180;
     if (Math.abs(delta) < 0.05) return;
     if (reduceMotion) { setRot(deg); return; }
@@ -1588,14 +1813,14 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     rotAnim = requestAnimationFrame(step);
   }
   function renderCompass() {
-    const rot = getRot(), h = viewHeading(), locked = rotLocked() || !canRotate;
+    const rot = getRot(), h = viewHeading(), locked = rotLocked() || !canTurn();
     $('cmp-rose').setAttribute('transform', 'rotate(' + rot.toFixed(1) + ' 22 22)');
     $('cmp-deg').textContent = fmtDeg(h);
     $('cmp-dir').textContent = DIRS[Math.round(h / 45) % 8];
     const c = $('compass');
     c.classList.toggle('locked', locked);
     const what = 'המפה פונה ל' + DIRS[Math.round(h / 45) % 8] + ', ' + fmtDeg(h);
-    c.title = !canRotate ? 'המפה מכוונת לצפון'
+    c.title = !canTurn() ? 'המפה מכוונת לצפון'
       : rotLocked() ? 'במפה הטופוגרפית הצפון תמיד למעלה'
       : what + '. גרור כדי לסובב, הקש כדי לחזור לצפון.';
     c.setAttribute('aria-label', 'מצפן. ' + what + (locked ? '. הסיבוב נעול.' : '. הקש כדי לכוון לצפון.'));
@@ -1636,7 +1861,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       try { c.setPointerCapture(e.pointerId); } catch (err) {}
     });
     c.addEventListener('pointermove', (e) => {
-      if (!drag || !canRotate || rotLocked()) return;
+      if (!drag || !canTurn() || rotLocked()) return;
       if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
       if (!drag.moved) { drag.moved = true; cancelAnimationFrame(rotAnim); rotAnim = 0; }
       setRot(drag.rot + angleAt(e) - drag.a);
@@ -1646,7 +1871,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       const moved = drag.moved;
       drag = null;
       if (moved) return;
-      if (!canRotate) toast('המפה מכוונת תמיד לצפון.');
+      if (!canTurn()) toast('המפה מכוונת תמיד לצפון.');
       else if (rotLocked()) toast('במפה הטופוגרפית הצפון תמיד למעלה, ואי אפשר לסובב אותה.');
       else if (getRot() !== 0) rotateTo(0);
       else toast('סובב את המפה בשתי אצבעות, או גרור את המצפן. הקשה על המצפן מחזירה לצפון.');
@@ -1654,11 +1879,11 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     c.addEventListener('pointerup', end);
     c.addEventListener('pointercancel', () => { drag = null; });
     c.addEventListener('keydown', (e) => {
-      if (!canRotate || rotLocked() || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+      if (!canTurn() || rotLocked() || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
       e.preventDefault();
       setRot(getRot() + (e.key === 'ArrowLeft' ? -15 : 15));
     });
-    c.addEventListener('click', (e) => { if (e.detail === 0) { if (rotLocked() || !canRotate) end(); else rotateTo(0); } }); // keyboard Enter/Space
+    c.addEventListener('click', (e) => { if (e.detail === 0) { if (rotLocked() || !canTurn()) end(); else rotateTo(0); } }); // keyboard Enter/Space
   })();
 
   // ---------- Coordinate search ----------
@@ -1784,7 +2009,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   }
 
   let searchCtl = null, results = [];
-  function renderResults(msg, current) {
+  function renderPlaceResults(msg, current) { // its own name: it used to share one with the route finder's list, which replaced it
     const ul = $('search-results');
     ul.replaceChildren();
     if (msg) {
@@ -1820,7 +2045,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     const ctl = searchCtl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 30000);
     results = [];
-    renderResults('מחפש…');
+    renderPlaceResults('מחפש…');
     try {
       const f = FACILITY.find((x) => x.re.test(q)), rest = f ? q.replace(f.re, '').trim() : '';
       let found = await geocode(q, ctl.signal);
@@ -1839,12 +2064,12 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
         return !seen.has(k) && seen.add(k);
       }).slice(0, 8);
       if (ctl !== searchCtl) return;
-      if (!results.length) { renderResults('לא מצאתי מקום בשם הזה. נסה שם אחר, או הקלד נ.צ.'); return; }
+      if (!results.length) { renderPlaceResults('לא מצאתי מקום בשם הזה. נסה שם אחר, או הקלד נ.צ.'); return; }
       goToPlace(results[0]);
-      if (results.length > 1) renderResults('', 0); else hideResults();
+      if (results.length > 1) renderPlaceResults('', 0); else hideResults();
       $('search-q').blur();
     } catch (e) {
-      if (ctl === searchCtl) renderResults(navigator.onLine === false ? 'אין חיבור לאינטרנט, אז אפשר לחפש רק נ.צ.' : 'שירות החיפוש לא זמין כרגע. נסה שוב בעוד רגע.');
+      if (ctl === searchCtl) renderPlaceResults(navigator.onLine === false ? 'אין חיבור לאינטרנט, אז אפשר לחפש רק נ.צ.' : 'שירות החיפוש לא זמין כרגע. נסה שוב בעוד רגע.');
     } finally {
       clearTimeout(timer);
       if (ctl === searchCtl) searchCtl = null;
@@ -1882,7 +2107,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     $('search-q').blur();
   });
   $('search-q').addEventListener('input', () => { $('search-clear').hidden = !$('search-q').value && !map.hasLayer(searchPin); });
-  $('search-q').addEventListener('focus', () => { if (results.length) renderResults('', -1); });
+  $('search-q').addEventListener('focus', () => { if (results.length) renderPlaceResults('', -1); });
   $('search-q').addEventListener('keydown', (e) => { if (e.key === 'Escape') { clearSearch(); $('search-q').blur(); } });
   $('search-clear').addEventListener('click', () => { clearSearch(); });
   map.on('dragstart click', hideResults);
@@ -1900,6 +2125,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     const drawing = DRAW_TABS.includes(tab);
     $('map').classList.toggle('drawing', drawing);
     if (drawing) map.doubleClickZoom.disable(); else map.doubleClickZoom.enable();
+    draw3dMode();
     settings.tab = tab;
     settings.open = sheetOpen;
     saveSettings();
@@ -1910,6 +2136,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   if ('ResizeObserver' in window) new ResizeObserver(() => map.invalidateSize({ animate: false })).observe($('sheet'));
 
   map.on('click', (e) => {
+    if (svPick) return; // choosing a place for the street view
     if (tab === 'measure') addMeasure(e.latlng);
     else if (tab === 'route') addRoute(e.latlng);
     else if (tab === 'azimuth') addAz(e.latlng);
@@ -1940,7 +2167,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   }
   $('m-undo').addEventListener('click', () => { measure.pop(); drawMeasure(); });
   $('m-clear').addEventListener('click', () => { measure.length = 0; drawMeasure(); });
-  $('m-center').addEventListener('click', () => addMeasure(map.getCenter()));
+  $('m-center').addEventListener('click', () => addMeasure(viewCenter()));
 
   // ---------- Route building (ציר) ----------
   const ROUTE = '#E8590C';
@@ -2022,7 +2249,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     route = [];
     drawRoute();
   });
-  $('r-center').addEventListener('click', () => addRoute(map.getCenter()));
+  $('r-center').addEventListener('click', () => addRoute(viewCenter()));
   $('r-save').addEventListener('click', () => {
     const fallback = 'ציר מ־' + new Date().toLocaleDateString('he-IL', { day: 'numeric', month: 'short' });
     const name = prompt('איך לקרוא לציר?', fallback);
@@ -2161,7 +2388,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     }
     drawAz();
   });
-  $('az-center').addEventListener('click', () => addAz(map.getCenter()));
+  $('az-center').addEventListener('click', () => addAz(viewCenter()));
   $('az-clear').addEventListener('click', () => { az.a = az.b = null; az.fromMe = false; drawAz(); });
   $('decl').value = settings.decl;
   $('decl').addEventListener('input', (e) => {
@@ -2174,7 +2401,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   let watchId = null, fix = null, follow = true, firstFix = true, lastErrToast = 0, wakeLock = null, recTimer = 0;
   let recording = false;
   let track = store.get('ihk-track', []);
-  let locBtn = null;
+  let locBtn = null, locBtn3 = null; // the "my location" button on the map, and its twin in the 3D view
   const accCircle = L.circle([0, 0], { radius: 1, color: GPS, weight: 1, fillOpacity: .12, interactive: false });
   const meDot = L.circleMarker([0, 0], { radius: 8, color: '#fff', weight: 3, fillColor: GPS, fillOpacity: 1, interactive: false });
   const headMarker = L.marker([0, 0], Object.assign({
@@ -2259,6 +2486,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     };
     if (fix && typeof fix.heading === 'number' && !isNaN(fix.heading)) turn(headMarker, fix.heading + getRot());
     turn(azEnd, azScreenDeg + getRot());
+    if (svBearing !== null) turn(svCam, svBearing + getRot());
   }
 
   function addTrackPoint(f) {
@@ -2297,10 +2525,11 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     const t1 = recording ? Date.now() : (track.length ? track[track.length - 1][3] : 0);
     $('g-rec-time').textContent = fmtClock(track.length ? t1 - t0 : 0);
     $('g-rec-line').hidden = !track.length && !recording;
-    if (locBtn) {
-      locBtn.classList.toggle('on', on);
-      locBtn.classList.toggle('follow', on && follow);
-    }
+    [locBtn, locBtn3].forEach((b) => {
+      if (!b) return;
+      b.classList.toggle('on', on);
+      b.classList.toggle('follow', on && follow);
+    });
   }
   $('g-toggle').addEventListener('click', () => { if (watchId === null) startGps(); else stopGps(); });
   $('g-follow').addEventListener('click', () => {
@@ -2325,6 +2554,10 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     downloadGpx('מסלול מוקלט', '<trk><name>מסלול מוקלט</name><trkseg>\n' + pts + '\n</trkseg></trk>');
   });
 
+  function centerOnMe() { // the "my location" button (on the map, and in the 3D view)
+    if (watchId === null) startGps();
+    else { follow = true; if (fix) map.setView([fix.lat, fix.lng], Math.max(map.getZoom(), 15)); renderGps(); }
+  }
   const Locate = L.Control.extend({
     options: { position: 'topleft' },
     onAdd() {
@@ -2334,10 +2567,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       b.setAttribute('aria-label', 'המיקום שלי');
       b.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>';
       L.DomEvent.disableClickPropagation(b);
-      b.addEventListener('click', () => {
-        if (watchId === null) startGps();
-        else { follow = true; if (fix) map.setView([fix.lat, fix.lng], Math.max(map.getZoom(), 15)); renderGps(); }
-      });
+      b.addEventListener('click', centerOnMe);
       locBtn = b;
       return b;
     }
@@ -3249,7 +3479,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   }
   map.on('moveend', showViewLayer);
   function viewPopup(x) {
-    if (DRAW_TABS.includes(tab)) { map.fire('click', { latlng: L.latLng(x.lat, x.lon) }); return; } // a tap adds a point there
+    if (DRAW_TABS.includes(tab) || svPick) { map.fire('click', { latlng: L.latLng(x.lat, x.lon) }); return; } // a tap adds a point there
     const box = document.createElement('div');
     const title = document.createElement('div');
     title.className = 'pop-title';
@@ -3271,6 +3501,711 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     vpPin.unbindTooltip().bindTooltip(vCurrent.name, { permanent: true, direction: 'top', offset: [0, -10] });
     map.setView([vCurrent.lat, vCurrent.lon], Math.max(map.getZoom(), 14));
   });
+
+  // ---------- Libraries loaded only when a feature needs them ----------
+  // Exact versions from jsDelivr, checked with Subresource Integrity hashes: if the file on the CDN were ever
+  // changed, the browser would refuse to run it.
+  const libCache = {};
+  function loadFile(tag, url, sri) {
+    return new Promise((ok, no) => {
+      const el = document.createElement(tag);
+      if (tag === 'script') { el.src = url; el.async = true; } else { el.rel = 'stylesheet'; el.href = url; }
+      el.integrity = sri;
+      el.crossOrigin = 'anonymous';
+      el.onload = ok;
+      el.onerror = () => { el.remove(); no(new Error('could not load ' + url)); };
+      document.head.append(el);
+    });
+  }
+  function loadLib(key, files) {
+    if (!libCache[key]) libCache[key] = Promise.all(files.map((f) => loadFile(f[0], f[1], f[2]))).catch((e) => { delete libCache[key]; throw e; });
+    return libCache[key];
+  }
+
+  // ---------- 3D terrain view ----------
+  // Leaflet stays the app's map and every tool keeps running on it. The 3D view is a second map laid over it
+  // (MapLibre GL JS, BSD-3-Clause, loaded on the first press of the 3D button) that shows the same place and map
+  // type on real terrain: heights from Mapterhorn (Copernicus GLO-30, the same data as the contour lines), with
+  // AWS Terrain Tiles as backup. The two maps follow each other: Leaflet is kept at the 3D view's centre, zoom and
+  // direction, and what is drawn on Leaflet (trails, the route, measurements, azimuth, GPS position and track,
+  // search pin, viewpoints, names) is copied into the 3D view, where taps reach the same tools.
+  const ML_CDN = 'https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/';
+  const ML_FILES = [
+    ['script', ML_CDN + 'maplibre-gl.js', 'sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL'],
+    ['link', ML_CDN + 'maplibre-gl.css', 'sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK']
+  ];
+  const DEM3D = {
+    // Mapterhorn: 512 px tiles to zoom 12 (~16 m a pixel here), finer than the 30 m data, so nothing is lost.
+    mth: { type: 'raster-dem', tiles: [MTH_URL + '{z}/{x}/{y}.webp'], tileSize: 512, maxzoom: 12, encoding: 'terrarium',
+      attribution: 'Terrain &copy; <a href="https://mapterhorn.com/attribution">Mapterhorn</a> (Copernicus GLO-30)' },
+    aws: { type: 'raster-dem', tiles: [AWS_URL + '{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 14, encoding: 'terrarium',
+      attribution: 'Terrain: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen Terrain Tiles</a> (SRTM, GMTED2010, ETOPO1)' }
+  };
+  const EXAG = [1, 1.5, 2];
+  const STATIC_PANES = new Set(['streams', 'roads', 'trailLines', 'findLine', 'mask']); // drawn once; the rest changes often
+  const markers3d = new Map(); // Leaflet layer id -> its copy in the 3D view
+  let v3ready = false, from3d = false, lastLz = 0, last2d = null, demKind = 'mth', liveRaf = 0, staticTimer = 0, syncTimer = 0;
+  let dirtyLive = false, dirtyMarkers = false, pop3 = null, attrObs = null;
+  let net3d = { demOk: 0, demErr: 0, otmOk: 0, otmErr: 0 };
+  if (!EXAG.includes(settings.exag3d)) settings.exag3d = 1.5;
+
+  function webglOk() {
+    try {
+      const c = document.createElement('canvas'), gl = c.getContext('webgl2') || c.getContext('webgl');
+      const lose = gl && gl.getExtension('WEBGL_lose_context');
+      if (lose) lose.loseContext();
+      return !!gl;
+    } catch (e) { return false; }
+  }
+
+  // ----- The map underneath: the same three map types as the flat map -----
+  const BOUNDS3D = [LIMITS.getWest(), LIMITS.getSouth(), LIMITS.getEast(), LIMITS.getNorth()];
+  function base3dParts() {
+    const m = settings.map, sources = {}, list = [];
+    const raster = (id, tiles, maxzoom, attribution, extra) => {
+      sources[id] = Object.assign({ type: 'raster', tiles, tileSize: 256, maxzoom, bounds: BOUNDS3D, attribution }, extra);
+      list.push({ id, type: 'raster', source: id });
+    };
+    if (m === 'hiking' && !failed.has('otm')) {
+      raster('b-otm', ['a', 'b', 'c'].map((s) => 'https://' + s + '.tile.opentopomap.org/{z}/{x}/{y}.png'), 17, layers.otm.options.attribution);
+    } else if (m === 'hiking') {
+      raster('b-esritopo', [ESRI + 'World_Topo_Map/MapServer/tile/{z}/{y}/{x}'], 16, layers.esriTopo.options.attribution);
+    } else if (m === 'aerial') {
+      // 18, not 19: Esri has zoom-19 photos only in some cities and a grey "no data" picture elsewhere.
+      raster('b-aerial', [ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}'], 18, layers.aerial.options.attribution);
+    } else {
+      // Topographic: relief shading from the same heights as the terrain, then the app's own contour lines
+      // (drawn in the browser exactly as on the flat map), then Esri's roads.
+      list.push({ id: 'b-hs', type: 'hillshade', source: 'dem-hs', paint: {
+        'hillshade-exaggeration': 0.45, 'hillshade-shadow-color': '#5C4A36', 'hillshade-highlight-color': '#FFFDF6', 'hillshade-accent-color': '#6E5A44'
+      } });
+      raster('b-contours', ['ihkc://{z}/{x}/{y}'], 17, layers.contours.options.attribution, { minzoom: 7 });
+      if (settings.roads) raster('b-roads', [ESRI + 'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}'], 18, layers.roadTiles.options.attribution);
+    }
+    return { sources, list };
+  }
+  const bg3d = () => settings.map === 'topo' ? '#F2EEE4' : (getComputedStyle(document.documentElement).getPropertyValue('--map-bg').trim() || '#CFD6CC');
+  // Swap the map underneath when the map type (or the roads button) changes.
+  function base3d() {
+    if (!v3 || !v3ready) return;
+    v3.getStyle().layers.filter((l) => l.id.startsWith('b-')).forEach((l) => v3.removeLayer(l.id));
+    Object.keys(v3.getStyle().sources).filter((k) => k.startsWith('b-')).forEach((k) => v3.removeSource(k));
+    const b = base3dParts();
+    Object.keys(b.sources).forEach((k) => v3.addSource(k, b.sources[k]));
+    b.list.forEach((l) => v3.addLayer(l, 'ov-s-line'));
+    v3.setPaintProperty('bg', 'background-color', bg3d());
+  }
+  // Contour tiles for the 3D view, made by the same code as the flat map's contour layer.
+  function contourTile(params) {
+    const m = /(\d+)\/(\d+)\/(\d+)$/.exec(params.url);
+    const z = +m[1], x = +m[2], y = +m[3], dz = Math.max(0, z - DEM_MAX), f = 1 << dz, ratio = 2;
+    return demGrid(z - dz, Math.floor(x / f), Math.floor(y / f)).then((grid) => new Promise((ok, no) => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 256 * ratio;
+      if (grid && c.getContext('2d')) drawContours(c, grid, { x, y, z }, f, ratio);
+      c.toBlob((blob) => {
+        c.width = c.height = 0;
+        if (blob) blob.arrayBuffer().then((data) => ok({ data }), no); else no(new Error('no contour tile'));
+      }, 'image/png');
+    }));
+  }
+
+  // ----- Drawings: lines, areas and dots of the Leaflet map, as GeoJSON -----
+  const paneOf = (l) => { const r = l.options.renderer; return (r && r.options.pane) || l.options.pane || 'overlayPane'; };
+  const paneZ = (l) => { const p = map.getPane(paneOf(l)); return (p && +p.style.zIndex) || 400; };
+  const isStatic = (l) => STATIC_PANES.has(paneOf(l));
+  function toFeatures(l) {
+    const o = l.options, out = [], id = L.stamp(l), hit = o.interactive !== false && l.listens('click') ? 1 : 0;
+    const xy = (p) => [p.lng, p.lat];
+    const line = (pts) => {
+      if (o.stroke === false || pts.length < 2) return;
+      const w = o.weight, dash = o.dashArray ? String(o.dashArray).split(/[\s,]+/).map(Number).filter((v) => v >= 0) : null;
+      out.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: pts.map(xy) },
+        properties: { k: 'l', id, i: hit, c: o.color, w, o: o.opacity, cap: o.lineCap || 'round', d: dash && dash.length > 1 ? dash.map((v) => v / Math.max(w, 1)) : [1, 0] } });
+    };
+    const area = (rings) => {
+      const closed = rings.filter((r) => r.length > 2).map((r) => r.map(xy).concat([xy(r[0])]));
+      if (o.fill && closed.length) out.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: closed }, properties: { k: 'f', id, i: 0, fc: o.fillColor || o.color, fo: o.fillOpacity } });
+      rings.forEach((r) => line(r.concat([r[0]])));
+    };
+    if (l instanceof L.Circle) { // a radius in metres: a 48-sided polygon
+      const c = l.getLatLng(), r = l.getRadius(), pts = [];
+      for (let k = 0; k < 48; k++) {
+        const a = k / 48 * 2 * Math.PI;
+        pts.push(L.latLng(c.lat + r / 111320 * Math.cos(a), c.lng + r / (111320 * Math.cos(c.lat * D2R)) * Math.sin(a)));
+      }
+      area([pts]);
+    } else if (l instanceof L.CircleMarker) {
+      out.push({ type: 'Feature', geometry: { type: 'Point', coordinates: xy(l.getLatLng()) },
+        properties: { k: 'c', id, i: hit, r: l.getRadius(), c: o.color, w: o.stroke === false ? 0 : o.weight, o: o.opacity, fc: o.fillColor || o.color, fo: o.fill ? o.fillOpacity : 0 } });
+    } else if (l instanceof L.Polygon) {
+      const ll = l.getLatLngs();
+      if (L.LineUtil.isFlat(ll)) area([ll]);
+      else if (L.LineUtil.isFlat(ll[0])) area(ll);
+      else ll.forEach(area);
+    } else if (l instanceof L.Polyline) {
+      const ll = l.getLatLngs();
+      if (L.LineUtil.isFlat(ll)) line(ll); else ll.forEach(line);
+    }
+    return out;
+  }
+  function collect(statics) {
+    const list = [];
+    map.eachLayer((l) => { if (l instanceof L.Path && isStatic(l) === statics) list.push(l); });
+    list.sort((a, b) => (paneZ(a) - paneZ(b)) || (L.stamp(a) - L.stamp(b))); // the flat map's drawing order
+    const features = [];
+    list.forEach((l) => {
+      if (!l._f3d) l._f3d = toFeatures(l);
+      for (const f of l._f3d) features.push(f);
+    });
+    return { type: 'FeatureCollection', features };
+  }
+  function ovLayers(src, pre, order) {
+    const defs = {
+      fill: { id: pre + 'fill', type: 'fill', source: src, filter: ['==', ['get', 'k'], 'f'], paint: { 'fill-color': ['get', 'fc'], 'fill-opacity': ['get', 'fo'] } },
+      line: { id: pre + 'line', type: 'line', source: src, filter: ['==', ['get', 'k'], 'l'],
+        layout: { 'line-join': 'round', 'line-cap': ['get', 'cap'] },
+        paint: { 'line-color': ['get', 'c'], 'line-width': ['get', 'w'], 'line-opacity': ['get', 'o'], 'line-dasharray': ['get', 'd'] } },
+      circle: { id: pre + 'circle', type: 'circle', source: src, filter: ['==', ['get', 'k'], 'c'],
+        paint: { 'circle-radius': ['get', 'r'], 'circle-color': ['get', 'fc'], 'circle-opacity': ['get', 'fo'], 'circle-stroke-width': ['get', 'w'],
+          'circle-stroke-color': ['get', 'c'], 'circle-stroke-opacity': ['get', 'o'], 'circle-pitch-alignment': 'viewport' } }
+    };
+    return order.map((k) => defs[k]);
+  }
+  // Anything changed on the Leaflet map is redrawn in the 3D view on the next frame (or, for trails, a moment later).
+  function sched3d(what) {
+    if (!in3d) return;
+    if (what === 's') { if (!staticTimer) staticTimer = setTimeout(flushStatic, 200); return; }
+    if (what === 'm') dirtyMarkers = true; else dirtyLive = true;
+    if (!liveRaf) liveRaf = requestAnimationFrame(flushLive);
+  }
+  function flushStatic() {
+    staticTimer = 0;
+    if (v3 && v3ready) v3.getSource('ov-s').setData(collect(true));
+  }
+  function flushLive() {
+    liveRaf = 0;
+    if (!v3 || !v3ready) return;
+    if (dirtyLive) { dirtyLive = false; v3.getSource('ov-l').setData(collect(false)); }
+    if (dirtyMarkers) { dirtyMarkers = false; syncMarkers(); }
+  }
+  const touch3d = (l) => {
+    l._f3d = null;
+    if (in3d && l._map) sched3d(l instanceof L.Marker ? 'm' : l instanceof L.Path && isStatic(l) ? 's' : 'l');
+  };
+  [[L.Polyline, ['setLatLngs', 'addLatLng']], [L.Path, ['setStyle']], [L.CircleMarker, ['setLatLng', 'setRadius']],
+    [L.Circle, ['setRadius']], [L.Marker, ['setLatLng', 'setIcon']]].forEach(([C, names]) => names.forEach((n) => {
+    const f = C.prototype[n];
+    C.prototype[n] = function () { const r = f.apply(this, arguments); touch3d(this); return r; };
+  }));
+  map.on('layeradd layerremove', (e) => {
+    const l = e.layer;
+    if (!in3d) return;
+    if (l instanceof L.Marker || l instanceof L.Tooltip) sched3d('m');
+    else if (l instanceof L.Path) sched3d(isStatic(l) ? 's' : 'l');
+  });
+
+  // ----- Markers: route points, labels, pins, viewpoints, names. Copies of the Leaflet ones, kept in step -----
+  function turnCopy(e) { // arrows that point somewhere (GPS heading, azimuth) are turned by the same code as on Leaflet
+    const src = e.l._icon && e.l._icon.firstChild, dst = e.el.firstChild && e.el.firstChild.firstChild;
+    if (src && dst && src.style) dst.style.transform = src.style.transform;
+  }
+  function makeMarker3d(l) {
+    const el = document.createElement('div'), box = document.createElement('div');
+    el.className = 'ml-mk';
+    let size = L.point(0, 0), anchor = L.point(0, 0);
+    if (l instanceof L.Tooltip) { // a label that stays open (the chosen viewpoint)
+      box.className = 'map-label';
+      const t = document.createElement('div');
+      t.className = 'lbl';
+      t.style.transform = 'translate(-50%, calc(-100% - 14px))';
+      t.textContent = l._contentNode ? l._contentNode.textContent : String(l.getContent() || '');
+      box.append(t);
+    } else {
+      const io = l.options.icon.options;
+      size = L.point(io.iconSize || [12, 12]);
+      anchor = io.iconAnchor ? L.point(io.iconAnchor) : size.divideBy(2);
+      box.className = io.className || '';
+      box.style.width = size.x + 'px';
+      box.style.height = size.y + 'px';
+      if (io.html instanceof Element) box.append(io.html.cloneNode(true)); else box.innerHTML = io.html || '';
+      if (l.options.title) el.title = l.options.title;
+    }
+    el.append(box);
+    const lm = l instanceof L.Tooltip ? l._source : l;
+    const drag = !!(lm && lm.options && lm.options.draggable) && !(l instanceof L.Tooltip);
+    const clickable = !(l instanceof L.Tooltip) && l.options.interactive !== false && (l.listens('click') || drag);
+    el.style.pointerEvents = clickable ? 'auto' : 'none';
+    const ll = l.getLatLng();
+    const mm = new maplibregl.Marker({ element: el, anchor: 'top-left', offset: [-anchor.x, -anchor.y], draggable: drag })
+      .setLngLat([ll.lng, ll.lat]).addTo(v3);
+    const e = { l, mm, el, icon: l.options.icon, dragging: false, dragged: 0 };
+    if (clickable) {
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (Date.now() - e.dragged < 400) return; // the click at the end of a drag
+        l.fire('click', { latlng: l.getLatLng(), originalEvent: ev });
+      });
+    }
+    if (drag) {
+      mm.on('dragstart', () => { e.dragging = true; if (follow && watchId !== null) { follow = false; renderGps(); } });
+      mm.on('drag', () => { const p = mm.getLngLat(); l.setLatLng([p.lat, p.lng]); l.fire('drag'); });
+      mm.on('dragend', () => { e.dragging = false; e.dragged = Date.now(); l.fire('dragend'); });
+    }
+    turnCopy(e);
+    return e;
+  }
+  function syncMarkers() {
+    const seen = new Set();
+    map.eachLayer((l) => {
+      const isTip = l instanceof L.Tooltip && l.options.permanent && l._source;
+      if (!isTip && !(l instanceof L.Marker && l.options.icon instanceof L.DivIcon)) return;
+      const id = L.stamp(l);
+      seen.add(id);
+      let e = markers3d.get(id);
+      if (e && e.icon !== l.options.icon) { e.mm.remove(); e = null; }
+      if (!e) markers3d.set(id, makeMarker3d(l));
+      else if (!e.dragging) {
+        const ll = l.getLatLng();
+        e.mm.setLngLat([ll.lng, ll.lat]);
+        turnCopy(e);
+      }
+    });
+    markers3d.forEach((e, id) => { if (!seen.has(id)) { e.mm.remove(); markers3d.delete(id); } });
+  }
+
+  // ----- Pop-ups opened by the app (trail name, route point, viewpoint) show in the 3D view -----
+  const adjustPan = L.Popup.prototype._adjustPan;
+  L.Popup.include({ _adjustPan() { if (!in3d) return adjustPan.apply(this, arguments); } }); // the hidden map must not pan
+  map.on('popupopen', (e) => {
+    if (!in3d || !v3) return;
+    const p = e.popup, content = p.getContent(), ll = p.getLatLng();
+    if (pop3) pop3.remove();
+    const mp = new maplibregl.Popup({ closeButton: false, offset: 14, maxWidth: '300px' }).setLngLat([ll.lng, ll.lat]);
+    if (content instanceof Node) mp.setDOMContent(content); else mp.setHTML(String(content || ''));
+    mp.on('close', () => { if (pop3 === mp) { pop3 = null; if (map.hasLayer(p)) map.closePopup(p); } });
+    pop3 = mp;
+    mp.addTo(v3);
+  });
+  map.on('popupclose', () => { if (pop3) { const mp = pop3; pop3 = null; mp.remove(); } });
+
+  // ----- Keeping the two maps together -----
+  // 3D -> Leaflet when a move ends (Leaflet zoom = 3D zoom + 1: MapLibre counts zoom in 512 px tiles).
+  function sync3dTo2d() {
+    clearTimeout(syncTimer);
+    if (!v3) return;
+    const c = v3.getCenter();
+    from3d = true;
+    try {
+      map.setView([c.lat, c.lng], Math.min(19, Math.max(7, Math.round(v3.getZoom() + 1))), { animate: false });
+      if (canRotate) map.setBearing(norm(-v3.getBearing()));
+    } finally { from3d = false; }
+    lastLz = map.getZoom();
+    last2d = map.getCenter(); // Leaflet rounds to whole pixels: compare later moves with this, not with the 3D centre
+  }
+  // Leaflet -> 3D when the app moves the map (search, GPS, "show on map", keeping the map over Israel).
+  map.on('moveend', () => {
+    if (!in3d || !v3 || from3d) return;
+    const c = map.getCenter(), lz = map.getZoom(), zoomed = lz !== lastLz;
+    if (!zoomed && last2d && map.distance(c, last2d) < 1) return; // not a real move (an interrupted pitch or turn would stop)
+    lastLz = lz;
+    last2d = c;
+    const to = { center: [c.lng, c.lat] };
+    if (zoomed) to.zoom = lz - 1;
+    if (reduceMotion) v3.jumpTo(to); else v3.easeTo(Object.assign(to, { duration: 500 }));
+  });
+
+  // ----- Opening and closing -----
+  function render3dBtn(busy) {
+    const b = $('btn-3d');
+    b.setAttribute('aria-pressed', String(in3d));
+    b.setAttribute('aria-busy', String(!!busy));
+    $('btn-3d-k').textContent = in3d ? '2D' : '3D';
+    $('btn-3d-t').textContent = busy ? 'טוען…' : in3d ? 'מפה שטוחה' : 'תלת־ממד';
+    b.title = in3d ? 'חזרה למפה השטוחה' : 'תצוגת תלת־ממד של פני השטח: הרים, עמקים ורכסים';
+  }
+  let opening3d = false;
+  async function open3d() {
+    if (in3d || opening3d) return;
+    if (!webglOk()) { toast('תצוגת התלת־ממד צריכה WebGL, והדפדפן או המכשיר הזה לא תומכים בו.'); return; }
+    opening3d = true;
+    render3dBtn(true);
+    try {
+      await loadLib('maplibre', ML_FILES);
+      if (!libCache.protocol) { maplibregl.addProtocol('ihkc', contourTile); libCache.protocol = true; }
+    } catch (e) {
+      opening3d = false;
+      render3dBtn();
+      toast(navigator.onLine === false ? 'אין חיבור לאינטרנט, ותצוגת התלת־ממד צריכה אותו.' : 'לא הצלחתי לטעון את תצוגת התלת־ממד. נסה שוב בעוד רגע.');
+      return;
+    }
+    map.closePopup();
+    const c = map.getCenter(), heading = viewHeading();
+    if (mthBad >= 3 && mthGood === 0) demKind = 'aws';
+    net3d = { demOk: 0, demErr: 0, otmOk: 0, otmErr: 0 };
+    const base = base3dParts(), empty = { type: 'FeatureCollection', features: [] };
+    const box = $('map3d');
+    box.hidden = false;
+    try {
+      v3 = new maplibregl.Map({
+        container: box, center: [c.lng, c.lat], zoom: map.getZoom() - 1, bearing: heading, pitch: settings.pitch3d == null ? 60 : settings.pitch3d,
+        minZoom: 6, maxZoom: 18.5, maxPitch: 80, attributionControl: false, pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+        locale: { 'NavigationControl.ZoomIn': 'התקרבות', 'NavigationControl.ZoomOut': 'התרחקות' },
+        style: {
+          version: 8,
+          sources: Object.assign({
+            dem: Object.assign({}, DEM3D[demKind]), 'dem-hs': Object.assign({}, DEM3D[demKind]),
+            'ov-s': { type: 'geojson', data: empty, attribution: OSM_DATA_ATTR }, 'ov-l': { type: 'geojson', data: empty }
+          }, base.sources),
+          layers: [{ id: 'bg', type: 'background', paint: { 'background-color': bg3d() } }].concat(
+            base.list, ovLayers('ov-s', 'ov-s-', ['line', 'fill', 'circle']), ovLayers('ov-l', 'ov-l-', ['fill', 'line', 'circle'])),
+          terrain: { source: 'dem', exaggeration: settings.exag3d },
+          sky: { 'sky-color': '#9DC3E6', 'horizon-color': '#E6EDF0', 'fog-color': '#E6EDF0', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.8 }
+        }
+      });
+    } catch (e) { // e.g. the browser refused a WebGL context
+      v3 = null;
+      box.hidden = true;
+      opening3d = false;
+      render3dBtn();
+      toast('לא הצלחתי לפתוח את תצוגת התלת־ממד במכשיר הזה.');
+      return;
+    }
+    in3d = true;
+    opening3d = false;
+    document.body.classList.add('is3d');
+    lastLz = map.getZoom();
+    last2d = map.getCenter();
+    v3.addControl(new maplibregl.AttributionControl({ compact: false }), 'top-right');
+    v3.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
+    v3.addControl(ctl3d(), 'top-left');
+    const attrEl = box.querySelector('.maplibregl-ctrl-attrib');
+    const fitAttr3d = () => document.documentElement.style.setProperty('--attr-h', (attrEl ? attrEl.offsetHeight : 14) + 'px');
+    if (attrEl && 'ResizeObserver' in window) { attrObs = new ResizeObserver(fitAttr3d); attrObs.observe(attrEl); }
+    fitAttr3d();
+    v3.on('load', () => {
+      v3ready = true;
+      flushStatic();
+      dirtyLive = dirtyMarkers = true;
+      flushLive();
+    });
+    v3.on('move', () => { if (!coordRaf) coordRaf = requestAnimationFrame(updateCoord); });
+    v3.on('rotate', () => { renderCompass(); turnIcons(); markers3d.forEach(turnCopy); });
+    v3.on('dragstart', () => { hideResults(); if (follow && watchId !== null) { follow = false; renderGps(); } });
+    v3.on('moveend', () => { clearTimeout(syncTimer); syncTimer = setTimeout(sync3dTo2d, 150); });
+    v3.on('click', (e) => {
+      const ll = L.latLng(e.lngLat.lat, e.lngLat.lng), p = e.point;
+      // a trail or dot that answers taps on the flat map (trail name, start of a route) answers here too
+      const hits = v3.queryRenderedFeatures([[p.x - 8, p.y - 8], [p.x + 8, p.y + 8]], { layers: ['ov-l-circle', 'ov-l-line', 'ov-s-circle', 'ov-s-line'] });
+      const f = hits.find((h) => h.properties.i), l = f && map._layers[f.properties.id];
+      if (l) l.fire('click', { latlng: ll, originalEvent: e.originalEvent });
+      map.fire('click', { latlng: ll, originalEvent: e.originalEvent });
+    });
+    v3.on('sourcedata', (e) => {
+      if (!e.tile) return;
+      if (e.sourceId === 'dem' || e.sourceId === 'dem-hs') net3d.demOk++;
+      else if (e.sourceId === 'b-otm') net3d.otmOk++;
+    });
+    v3.on('error', (e) => {
+      const id = e.sourceId;
+      if ((id === 'dem' || id === 'dem-hs') && demKind === 'mth' && ++net3d.demErr >= 3 && !net3d.demOk) useAwsDem();
+      else if (id === 'b-otm' && ++net3d.otmErr >= 4 && !net3d.otmOk && !failed.has('otm')) {
+        failed.add('otm');
+        base3d();
+        toast('השרת של מפת הטיולים לא עונה כרגע, אז מוצגת מפה חלופית.');
+      }
+    });
+    draw3dMode();
+    applyLayers();     // Leaflet stops downloading map tiles while the 3D view covers it
+    render3dBtn();
+    renderCompass();
+    updateCoord();
+    if (!settings.hint3d) {
+      settings.hint3d = true;
+      saveSettings();
+      toast(L.Browser.mobile ? 'להטיה: גרור בשתי אצבעות למעלה או למטה. לסיבוב: סובב בשתי אצבעות.' : 'להטיה ולסיבוב: גרור עם הכפתור הימני של העכבר, או עם Ctrl.');
+    }
+  }
+  // Mapterhorn not answering: the same terrain from AWS Terrain Tiles.
+  function useAwsDem() {
+    demKind = 'aws';
+    v3.setTerrain(null);
+    if (v3.getLayer('b-hs')) v3.removeLayer('b-hs');
+    v3.removeSource('dem');
+    v3.removeSource('dem-hs');
+    v3.addSource('dem', Object.assign({}, DEM3D.aws));
+    v3.addSource('dem-hs', Object.assign({}, DEM3D.aws));
+    base3d();
+    v3.setTerrain({ source: 'dem', exaggeration: settings.exag3d });
+  }
+  function close3d() {
+    if (!in3d) return;
+    sync3dTo2d();
+    settings.pitch3d = Math.round(v3.getPitch());
+    in3d = false;
+    clearTimeout(staticTimer);
+    cancelAnimationFrame(liveRaf);
+    staticTimer = liveRaf = 0;
+    if (pop3) { const mp = pop3; pop3 = null; mp.remove(); }
+    map.closePopup();
+    markers3d.clear();
+    if (attrObs) { attrObs.disconnect(); attrObs = null; }
+    v3.remove(); // gives back the WebGL memory; the next opening starts fresh
+    v3 = null;
+    v3ready = false;
+    locBtn3 = null;
+    $('map3d').hidden = true;
+    $('map3d').classList.remove('drawing');
+    document.body.classList.remove('is3d');
+    map.eachLayer((l) => { l._f3d = null; });
+    fitAttr();
+    applyLayers(); // the flat map's tiles again, and north-up again on the topographic map
+    render3dBtn();
+    renderCompass();
+    updateCoord();
+    saveSettings();
+  }
+  // Extra buttons in the 3D view: my location, terrain height exaggeration, tilt.
+  function ctl3d() {
+    const box = document.createElement('div');
+    box.className = 'maplibregl-ctrl maplibregl-ctrl-group ctl3d';
+    const btn = (title, html, fn) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.title = title;
+      b.setAttribute('aria-label', title);
+      b.innerHTML = html;
+      b.addEventListener('click', fn);
+      box.append(b);
+      return b;
+    };
+    locBtn3 = btn('המיקום שלי', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>', centerOnMe);
+    const exTitle = () => 'הגבהת התבליט ×' + settings.exag3d + (settings.exag3d === 1 ? ' (גובה אמיתי)' : '') + '. הקש כדי לשנות';
+    const ex = btn(exTitle(), '×' + settings.exag3d, () => {
+      settings.exag3d = EXAG[(EXAG.indexOf(settings.exag3d) + 1) % EXAG.length];
+      saveSettings();
+      v3.setTerrain({ source: 'dem', exaggeration: settings.exag3d });
+      ex.textContent = '×' + settings.exag3d;
+      ex.title = exTitle();
+      ex.setAttribute('aria-label', exTitle());
+      toast(settings.exag3d === 1 ? 'גובה אמיתי, בלי הגבהה' : 'התבליט מוגבה פי ' + settings.exag3d + ' כדי שיהיה קל לראות אותו. המדידות לא משתנות.');
+    });
+    btn('הטיה: מבט מהצד או מלמעלה', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 19h18L16 7H8z"/><path d="M12 7v12"/></svg>', () => {
+      v3.easeTo({ pitch: v3.getPitch() > 10 ? 0 : 60, duration: reduceMotion ? 0 : 500 });
+    });
+    renderGps();
+    return { onAdd: () => box, onRemove: () => box.remove() };
+  }
+  // In the measuring, route and azimuth tabs a tap adds a point, so double-tap does not zoom (as on the flat map).
+  function draw3dMode() {
+    if (!v3) return;
+    const d = DRAW_TABS.includes(tab);
+    $('map3d').classList.toggle('drawing', d);
+    if (d) v3.doubleClickZoom.disable(); else v3.doubleClickZoom.enable();
+  }
+  $('btn-3d').addEventListener('click', () => { if (in3d) close3d(); else open3d(); });
+
+  // ---------- Street view ----------
+  // Photos at eye level from Mapillary: free, open (CC BY-SA 4.0) street-level photos taken by the public, with 360°
+  // panoramas where someone took one. Google Street View is not built in: its API needs a Google Cloud billing account
+  // (a credit card), which this app must not depend on. Instead there are plain links that open Google Maps or the
+  // Mapillary site at the chosen place, which cost nothing and need no key.
+  // Reading Mapillary's photos needs a free Mapillary "client token" (starts with MLY|), made by whoever runs the app
+  // at mapillary.com/dashboard/developers. A client token is meant for use inside apps like this one, and Mapillary
+  // has no billing. Put it here to turn the viewer on for everyone, or paste one in the app (kept on that device only).
+  // Never put the app's "client secret" here.
+  const MAPILLARY_TOKEN = '';
+  const MLY_CDN = 'https://cdn.jsdelivr.net/npm/mapillary-js@4.1.2/dist/';
+  const MLY_FILES = [
+    ['script', MLY_CDN + 'mapillary.js', 'sha384-1AlAxcgdzKreJ5f2K+t7SW3pEE0ek9u3lUwlZXX+v+FtEk1tWSg6DBVLb3ZKhpB+'],
+    ['link', MLY_CDN + 'mapillary.css', 'sha384-IamMZxz60pSNzUk3cW2nl3uYUdpiDoQpLJrBoAAezEE+QaOYCVA9rfi/8Cx0x15T']
+  ];
+  const SV_NEAR = 60;              // a photo farther than this from the chosen place is only shown after the user agrees
+  const SV_RADII = [40, 150, 500]; // metres around the place, searched in turn
+  let svBearing = null, svViewer = null, svCtl = null, svAt = null, svImg = null;
+  const svPin = L.marker([0, 0], Object.assign({
+    icon: L.divIcon({ className: 'pin-ic', iconSize: [24, 32], iconAnchor: [12, 31],
+      html: '<svg viewBox="0 0 30 40" width="24" height="32"><path d="M15 39C15 39 2 23.5 2 14a13 13 0 0 1 26 0c0 9.5-13 25-13 25Z" fill="#E8590C" stroke="#fff" stroke-width="2"/><circle cx="15" cy="14" r="5" fill="#fff"/></svg>' }),
+    zIndexOffset: 700, title: 'הנקודה שבחרת'
+  }, passive));
+  // Where the photo on screen was taken, and which way it looks.
+  const camIcon = (dir) => L.divIcon({ className: 'sv-cam', iconSize: [56, 56],
+    html: '<div><svg viewBox="0 0 56 56" width="56" height="56">' + (dir ? '<path d="M28 28 L14 3 A28 28 0 0 1 42 3 Z" fill="#1F5FA8" fill-opacity=".35" stroke="#1F5FA8" stroke-width="1.5"/>' : '')
+      + '<circle cx="28" cy="28" r="7" fill="#1F5FA8" stroke="#fff" stroke-width="3"/></svg></div>' });
+  const CAM_DOT = camIcon(false), CAM_DIR = camIcon(true); // the view cone only once the photo's direction is known
+  const svCam = L.marker([0, 0], Object.assign({ icon: CAM_DOT, zIndexOffset: 800 }, passive));
+  const svToken = () => MAPILLARY_TOKEN || store.get('ihk-mly-token', '');
+  const googleSv = (ll) => 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + ll.lat.toFixed(6) + ',' + ll.lng.toFixed(6);
+  const mapillarySite = (ll) => 'https://www.mapillary.com/app/?lat=' + ll.lat.toFixed(6) + '&lng=' + ll.lng.toFixed(6) + '&z=17';
+  function svLinks(ll) {
+    return '<div class="actions"><a class="btn" target="_blank" rel="noopener" href="' + googleSv(ll) + '">Google Street View</a>'
+      + '<a class="btn" target="_blank" rel="noopener" href="' + mapillarySite(ll) + '">אתר Mapillary</a></div>'
+      + '<p class="hint">הקישורים פותחים את התמונה הקרובה שיש שם. היא עשויה להיות רחוקה מהנקודה שבחרת, אז כדאי לבדוק במפה שלהם איפה היא צולמה.</p>';
+  }
+  function svMessage(html) {
+    if (svViewer) { svViewer.remove(); svViewer = null; }
+    const box = document.createElement('div');
+    box.className = 'sv-msg';
+    box.innerHTML = html;
+    $('sv-view').replaceChildren(box);
+    $('sv-info').hidden = true;
+    setLayer(svCam, false);
+    svBearing = null;
+    return box;
+  }
+  function svOpen() {
+    svPick = true;
+    $('btn-sv').setAttribute('aria-pressed', 'true');
+    $('sv').hidden = false;
+    $('sv-title').textContent = 'תצוגת רחוב';
+    svMessage('<p>הקש על המפה במקום שתרצה לראות מגובה העיניים.</p><p class="hint">התמונות מ־Mapillary, שבו אנשים משתפים תמונות רחוב ושבילים. בדרכים יש הרבה, בשטח פתוח מעט. המקום של כל תמונה מסומן במפה.</p>');
+    map.closePopup();
+  }
+  function svClose() {
+    if (svCtl) { svCtl.abort(); svCtl = null; }
+    if (svViewer) { svViewer.remove(); svViewer = null; }
+    svPick = false;
+    svAt = svImg = null;
+    svBearing = null;
+    $('sv').hidden = true;
+    $('sv').classList.remove('full');
+    $('sv-full').setAttribute('aria-pressed', 'false');
+    $('btn-sv').setAttribute('aria-pressed', 'false');
+    setLayer(svPin, false);
+    setLayer(svCam, false);
+  }
+  // The nearest photos to a place: Mapillary's API, searched in growing squares around it.
+  async function svNearest(ll, token, signal) {
+    for (const r of SV_RADII) {
+      const dLat = r / 111320, dLng = r / (111320 * Math.cos(ll.lat * D2R));
+      const url = 'https://graph.mapillary.com/images?access_token=' + encodeURIComponent(token)
+        + '&fields=id,computed_geometry,geometry,captured_at,is_pano,creator&limit=200&bbox='
+        + [ll.lng - dLng, ll.lat - dLat, ll.lng + dLng, ll.lat + dLat].map((v) => v.toFixed(6)).join(',');
+      const res = await fetch(url, { signal });
+      if (res.status === 401 || res.status === 403) { const e = new Error('token'); e.token = true; throw e; }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const list = ((await res.json()).data || []).map((x) => {
+        const g = (x.computed_geometry || x.geometry || {}).coordinates;
+        if (!g) return null;
+        const at = L.latLng(g[1], g[0]);
+        return { id: String(x.id), at, dist: map.distance(ll, at), pano: !!x.is_pano, date: x.captured_at, who: x.creator && x.creator.username };
+      }).filter((x) => x && x.dist <= r);
+      if (list.length) {
+        list.sort((a, b) => a.dist - b.dist);
+        // a 360° photo almost as close is better for looking around
+        return list.find((x) => x.pano && x.dist <= list[0].dist + 15) || list[0];
+      }
+    }
+    return null;
+  }
+  const svDate = (t) => t ? new Date(t).toLocaleDateString('he-IL', { month: 'long', year: 'numeric' }) : '';
+  async function svPickAt(ll) {
+    svAt = ll;
+    svPin.setLatLng(ll);
+    setLayer(svPin, true);
+    const token = svToken();
+    if (!token) { svNoToken(ll); return; }
+    if (svCtl) svCtl.abort();
+    const ctl = svCtl = new AbortController();
+    svMessage('<p>מחפש תמונות ליד הנקודה…</p>');
+    let hit;
+    try {
+      hit = await svNearest(ll, token, ctl.signal);
+    } catch (e) {
+      if (ctl.signal.aborted) return;
+      svCtl = null;
+      if (e.token) { svNoToken(ll, true); return; }
+      svMessage('<p>' + (navigator.onLine === false ? 'אין חיבור לאינטרנט.' : 'שירות התמונות של Mapillary לא עונה כרגע. נסה שוב בעוד רגע.') + '</p>' + svLinks(ll));
+      return;
+    }
+    if (ctl !== svCtl) return;
+    svCtl = null;
+    if (!hit) {
+      svMessage('<p><strong>אין כאן תמונות רחוב.</strong> ב־Mapillary אין תמונה במרחק ' + SV_RADII[SV_RADII.length - 1] + ' מ׳ מהנקודה שבחרת. הקש על מקום אחר במפה, למשל על דרך.</p>' + svLinks(ll));
+      return;
+    }
+    if (hit.dist > SV_NEAR) { // never show a far-away photo as if it were taken at the chosen place
+      const box = svMessage('<p>אין תמונה בנקודה עצמה. התמונה הקרובה ביותר צולמה <strong>' + fmtDist(hit.dist) + ' משם</strong>'
+        + (hit.date ? ', ב' + svDate(hit.date) : '') + '. המקום שלה מסומן במפה בעיגול כחול.</p>'
+        + '<div class="actions"><button type="button" class="btn primary" id="sv-go">להציג אותה</button></div>' + svLinks(ll));
+      svCam.setLatLng(hit.at).setIcon(CAM_DOT);
+      setLayer(svCam, true);
+      box.querySelector('#sv-go').addEventListener('click', () => svShow(hit));
+      return;
+    }
+    svShow(hit);
+  }
+  function svNoToken(ll, bad) {
+    const box = svMessage((bad ? '<p><strong>המפתח של Mapillary לא התקבל.</strong> אולי הוא הועתק לא בשלמותו או בוטל.</p>' : '')
+      + '<p>כדי להציג כאן תמונות רחוב צריך מפתח חינמי של Mapillary. בינתיים אפשר לפתוח את המקום באתרים עצמם:</p>' + svLinks(ll)
+      + '<p><strong>הפעלה באפליקציה (פעם אחת, בחינם):</strong></p><ol>'
+      + '<li>נכנסים ל־<a href="https://www.mapillary.com/dashboard/developers" target="_blank" rel="noopener">mapillary.com/dashboard/developers</a> עם חשבון Mapillary חינמי.</li>'
+      + '<li>יוצרים אפליקציה (Register application) עם הרשאת קריאה (Read).</li>'
+      + '<li>מעתיקים את ה־Client Token שמתחיל ב־MLY| (לא את ה־Client Secret) ומדביקים כאן.</li></ol>'
+      + '<input id="sv-token" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="MLY|..." aria-label="Client Token של Mapillary">'
+      + '<div class="actions"><button type="button" class="btn primary" id="sv-save">שמירה</button></div>'
+      + '<p class="hint">המפתח נשמר רק במכשיר הזה. Mapillary לא גובה תשלום ולא מבקש פרטי אשראי.</p>');
+    box.querySelector('#sv-save').addEventListener('click', () => {
+      const v = box.querySelector('#sv-token').value.trim();
+      if (!/^MLY\|\d+\|[0-9a-f]+$/i.test(v)) { toast('זה לא נראה כמו Client Token של Mapillary. הוא מתחיל ב־MLY|'); return; }
+      store.set('ihk-mly-token', v);
+      svPickAt(ll);
+    });
+  }
+  async function svShow(hit) {
+    svMessage('<p>טוען את התמונה…</p>');
+    try { await loadLib('mapillary', MLY_FILES); } catch (e) {
+      svMessage('<p>לא הצלחתי לטעון את מציג התמונות. בדוק את החיבור לאינטרנט.</p>' + svLinks(svAt));
+      return;
+    }
+    if (!svPick) return; // closed meanwhile
+    const holder = document.createElement('div');
+    holder.style.cssText = 'position:absolute;inset:0';
+    $('sv-view').replaceChildren(holder);
+    try {
+      svViewer = new mapillary.Viewer({ accessToken: svToken(), container: holder, imageId: hit.id, component: { cover: false } });
+    } catch (e) {
+      svViewer = null;
+      svMessage('<p>מציג התמונות לא נפתח במכשיר הזה (הוא צריך WebGL).</p>' + svLinks(svAt));
+      return;
+    }
+    svImg = hit;
+    svCam.setIcon(CAM_DOT);
+    // The image event follows every step to a neighbouring photo, so the map and the distance always match the photo on screen.
+    svViewer.on('image', (ev) => {
+      const im = ev.image, g = im.computedLngLat || im.lngLat, at = L.latLng(g.lat, g.lng), d = map.distance(svAt, at);
+      svCam.setLatLng(at);
+      setLayer(svCam, true);
+      turnIcons();
+      $('sv-title').textContent = (im.cameraType === 'spherical' || im.cameraType === 'equirectangular' ? 'פנורמה 360°' : 'תמונת רחוב') + (im.capturedAt ? ' · ' + svDate(im.capturedAt) : '');
+      const info = $('sv-info');
+      info.replaceChildren();
+      info.append((d < 8 ? 'בנקודה שבחרת' : fmtDist(d) + ' מהנקודה שבחרת') + ' · צילום: ' + (im.creatorUsername || 'משתמש Mapillary') + ', ');
+      const a = document.createElement('a');
+      a.href = 'https://www.mapillary.com/app/?pKey=' + encodeURIComponent(im.id);
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = 'Mapillary';
+      info.append(a, ' (CC BY-SA 4.0)');
+      info.hidden = false;
+    });
+    svViewer.on('bearing', (ev) => {
+      if (svBearing === null) svCam.setIcon(CAM_DIR);
+      svBearing = ev.bearing;
+      turnIcons();
+    });
+    svViewer.moveTo(hit.id).catch(() => { if (svViewer) svMessage('<p>התמונה לא נטענה. נסה תמונה אחרת: הקש על מקום אחר במפה.</p>' + svLinks(svAt)); });
+  }
+  map.on('click', (e) => { if (svPick) svPickAt(e.latlng); });
+  $('btn-sv').addEventListener('click', () => { if (svPick) svClose(); else svOpen(); });
+  $('sv-back').addEventListener('click', svClose);
+  $('sv-full').addEventListener('click', () => {
+    const on = $('sv').classList.toggle('full');
+    $('sv-full').setAttribute('aria-pressed', String(on));
+    $('sv-full').textContent = on ? 'חצי מסך' : 'מסך מלא';
+    if (svViewer) svViewer.resize();
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && svPick && !$('sv').hidden) svClose(); });
 
   // ---------- Start ----------
   applyLayers();
