@@ -43,3 +43,11 @@ Without a token the street view button still opens the chosen place in Google Ma
 
 Google Street View is not built into the app, because Google's Street View API needs a Google Cloud billing
 account.
+
+## Security notes (for whoever edits the app)
+
+- The app's code is in `app.js`; `index.html` holds the page and the "what's new" text. No script runs from inside `index.html`.
+- `index.html` has a Content Security Policy (a `<meta>` tag near the top) that lists every site the page may load code, data or images from. A site not on that list is blocked, so when adding a new map, library or service, add its address there.
+- Every library from a CDN is loaded with an `integrity` fingerprint. When changing a library version, the fingerprint must be updated too, or the browser will refuse the file.
+- Names from OpenStreetMap (trails, places, viewpoints) can be edited by anyone, so they are always shown as text, never as HTML.
+- No keys or secrets are stored in this repository. The Mapillary token is entered by each user and stays on their own device.

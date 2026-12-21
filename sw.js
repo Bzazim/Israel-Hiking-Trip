@@ -1,8 +1,8 @@
 // Service worker: lets the app be installed and open without a connection.
 // The app page itself is always fetched fresh when online, so a new version on the site
 // reaches everyone the next time they open the app; the saved copy is only a fallback.
-const CACHE = 'ihk-app-v1';
-const SHELL = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const CACHE = 'ihk-app-v2';
+const SHELL = ['./', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 // Libraries are loaded from CDNs by exact version, so a saved copy never goes stale.
 const LIBS = /^https:\/\/(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)\//;
 

@@ -1,0 +1,3 @@
+# Python cache files, made when running tools/ locally
+__pycache__/
+*.pyc
